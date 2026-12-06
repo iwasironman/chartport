@@ -87,5 +87,5 @@ def test_dict_round_trip():
 def test_chord_pattern():
     for good in ["C", "C#m7", "Bbmaj7sus2", "E/G#", "C6/9", "D6/9/A", "Cb5/Eb", "Asus4", "Dm7b5", "G(add9)"]:
         assert CHORD_RE.match(good), good
-    for bad in ["Total", "H7", "$5,885.00", "c"]:
+    for bad in ["Total", "H7", "$1,234.00", "c"]:
         assert not CHORD_RE.match(bad), bad
