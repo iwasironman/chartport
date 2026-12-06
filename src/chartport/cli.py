@@ -19,7 +19,7 @@ from pathlib import Path
 from . import __version__
 from .chordpro import roadmap_text, to_chordpro
 from .model import Chart
-from .pdf import read_pdf
+from .pdf import NOT_A_CHART, read_pdf
 
 
 def _pdfs(paths: list[str]) -> list[Path]:
@@ -60,6 +60,9 @@ def cmd_convert(a) -> int:
         chart = _read(p)
         if chart is None:
             failed += 1
+            continue
+        if chart.warnings == [NOT_A_CHART]:
+            print(f"skip  {p.name}  (not a chord chart)", file=sys.stderr)
             continue
         if a.format == "json":
             text, ext = json.dumps(chart.to_dict(), indent=2, ensure_ascii=False) + "\n", ".json"
