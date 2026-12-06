@@ -48,7 +48,8 @@ LYRIC_PAIR_MAX = 15.0  # a lyric row this close under a chord row goes with it
 CONT_HEADER_Y = 75.0   # on pages 2+, everything above this is the page header
 TITLE_MAX_Y = 70.0     # the page-1 title sits above this
 
-CHORD_RE = re.compile(r"^[A-G][#b]?[A-Za-z0-9()+#\-]*(/[A-G][#b]?[A-Za-z0-9]*)?$")
+# Root, quality/extensions (incl. 6/9), optional slash bass.
+CHORD_RE = re.compile(r"^[A-G][#b]?[A-Za-z0-9()+#\-]*(?:/9[A-Za-z0-9]*)?(/[A-G][#b]?[A-Za-z0-9]*)?$")
 FOOTER_MARKS = ("MultiTracks.com", "mtID", "As recorded by")
 NOT_A_CHART = "not a chord chart in the supported layout (no Key/Time header)"
 

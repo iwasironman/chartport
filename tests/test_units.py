@@ -1,7 +1,7 @@
 """Tests on synthetic layout data - no PDFs needed."""
 from chartport.chordpro import _line, roadmap_text, to_chordpro
 from chartport.model import Chart, ChordPos, Line, RoadmapEntry, Section
-from chartport.pdf import _align_roadmap, _chord_tokens, _kind, _label, _merge_line
+from chartport.pdf import CHORD_RE, _align_roadmap, _chord_tokens, _kind, _label, _merge_line
 
 
 def ch(text, x0, width=8.0, size=13.6, top=100.0, **kw):
@@ -82,3 +82,10 @@ def test_dict_round_trip():
     chart = Chart(title="Song", roadmap=[RoadmapEntry("C", 2)],
                   sections=[Section("C", "CHORUS", "Chorus", "chorus", [], [Line("la", [ChordPos("G", 0)])])])
     assert Chart.from_dict(chart.to_dict()) == chart
+
+
+def test_chord_pattern():
+    for good in ["C", "C#m7", "Bbmaj7sus2", "E/G#", "C6/9", "D6/9/A", "Cb5/Eb", "Asus4", "Dm7b5", "G(add9)"]:
+        assert CHORD_RE.match(good), good
+    for bad in ["Total", "H7", "$5,885.00", "c"]:
+        assert not CHORD_RE.match(bad), bad
