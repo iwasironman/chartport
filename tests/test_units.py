@@ -1,0 +1,84 @@
+"""Tests on synthetic layout data - no PDFs needed."""
+from chartport.chordpro import _line, roadmap_text, to_chordpro
+from chartport.model import Chart, ChordPos, Line, RoadmapEntry, Section
+from chartport.pdf import _align_roadmap, _chord_tokens, _kind, _label, _merge_line
+
+
+def ch(text, x0, width=8.0, size=13.6, top=100.0, **kw):
+    return {"text": text, "x0": x0, "x1": x0 + width, "top": top, "size": size, **kw}
+
+
+def test_chord_tokens_split_on_spaces_and_gaps():
+    row = [ch("C", 10), ch("#", 18, 3, accidental=True), ch("m", 21), ch("7", 29, 4, size=10.2),
+           ch(" ", 33, 3),
+           ch("E", 36), ch("/", 44, 4), ch("G", 48), ch("#", 56, 3, accidental=True),
+           # no space char, but a wide gap -> a new chord
+           ch("A", 80), ch("2", 88, 4, size=10.2)]
+    assert _chord_tokens(row) == [("C#m7", 10), ("E/G#", 36), ("A2", 80)]
+
+
+def test_merge_line_places_chords_and_joins_split_words():
+    # "Comfor" "ter" are separate runs with a gap but no space character.
+    lyric = [ch(t, x, 5) for t, x in zip("My Comfor", [0, 6, 12, 18, 24, 30, 36, 42, 48])]
+    lyric += [ch(t, x, 5) for t, x in zip("ter", [60, 66, 72])]
+    line = _merge_line([("Bb", 18), ("F", 60)], lyric)
+    assert line.lyrics == "My Comforter"
+    assert _line(line) == "My [Bb]Comfor[F]ter"
+
+
+def test_chord_past_end_of_lyric():
+    lyric = [ch(t, x, 5) for t, x in zip("me ", [0, 6, 12])]
+    assert _line(_merge_line([("B/D#", 0), ("C#m7", 30)], lyric)) == "[B/D#]me [C#m7]"
+
+
+def test_chords_only_line():
+    assert _line(Line("", [ChordPos("Cb", 0), ChordPos("Db", 0)])) == "[Cb] [Db]"
+
+
+def test_label_and_kind():
+    assert _label("VERSE 1") == "Verse 1"
+    assert _label("PRE-CHORUS") == "Pre-Chorus"
+    assert _kind("VERSE 1") == "verse"
+    assert _kind("PRE-CHORUS 2") == "pre-chorus"
+    assert _kind("TAG") == "tag"
+
+
+def sec(code):
+    return Section(code=code, name=code, label=code, kind="verse")
+
+
+def test_roadmap_alignment_with_repeated_boxes():
+    chart = Chart(roadmap=[RoadmapEntry("V1"), RoadmapEntry("Is", 4), RoadmapEntry("C", 2), RoadmapEntry("V1")],
+                  sections=[sec("V1"), sec("Is"), sec("Is"), sec("Is"), sec("C"), sec("C"), sec("V1")])
+    _align_roadmap(chart)
+    assert [s.roadmap_index for s in chart.sections] == [0, 1, 1, 1, 2, 2, 3]
+    assert chart.warnings == []
+
+
+def test_roadmap_alignment_reports_missing_boxes():
+    chart = Chart(roadmap=[RoadmapEntry("V1"), RoadmapEntry("C"), RoadmapEntry("B")],
+                  sections=[sec("V1"), sec("B")])
+    _align_roadmap(chart)
+    assert [s.roadmap_index for s in chart.sections] == [0, 2]
+    assert any("C" in w for w in chart.warnings)
+
+
+def test_chordpro_output():
+    chart = Chart(title="Song", key="E", tempo=71, time="4/4",
+                  roadmap=[RoadmapEntry("V1"), RoadmapEntry("Tg", 2)],
+                  sections=[Section("V1", "VERSE 1", "Verse 1", "verse", ["Piano in"],
+                                    [Line("How I long", [ChordPos("E", 6)])]),
+                            Section("Tg", "TAG", "Tag", "tag", [], [Line("", [ChordPos("A2", 0)])])])
+    out = to_chordpro(chart)
+    assert "{tempo: 71}" in out
+    assert "{meta: roadmap V1, Tg (x2)}" in out
+    assert '{start_of_verse: label="Verse 1"}\n{comment: Piano in}\nHow I [E]long\n{end_of_verse}' in out
+    assert '{start_of_verse: label="Tag"}' in out
+    assert '{start_of_tag: label="Tag"}' in to_chordpro(chart, custom_sections=True)
+    assert roadmap_text(chart) == "V1, Tg (x2)"
+
+
+def test_dict_round_trip():
+    chart = Chart(title="Song", roadmap=[RoadmapEntry("C", 2)],
+                  sections=[Section("C", "CHORUS", "Chorus", "chorus", [], [Line("la", [ChordPos("G", 0)])])])
+    assert Chart.from_dict(chart.to_dict()) == chart

@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+# chart content is copyrighted: never commit charts or converted output
+*.pdf
+*.cho
+samples/
+out/
