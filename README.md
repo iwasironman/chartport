@@ -58,6 +58,21 @@ imported from the same chart. `roadmap_index` ties each section box to its
 roadmap entry, so the arrangement order and repeat counts are available for
 building setlists and bar maps.
 
+## PraiseCharts ChordPro
+
+PraiseCharts sells charts as ChordPro in its own dialect. `praisecharts.parse()`
+reads it into the same `Chart`: metadata from its `{d_...}` directives (tempo,
+time, CCLI number, writers, album), repeated names removed, sections from
+`{c:Label}` lines, a roadmap built from the document order (a label with no
+lines repeats an earlier section; "(2x)" is a repeat count), split syllables
+("A - [D2]mazing") joined and listed in `warnings` for checking.
+
+```python
+from chartport import praisecharts
+if praisecharts.is_praisecharts(text):
+    chart = praisecharts.parse(text)
+```
+
 ## ChordPro output
 
 Each section carries its roadmap code (`code="V1"`) so `parse()` can tie it back

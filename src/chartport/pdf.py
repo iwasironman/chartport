@@ -208,9 +208,14 @@ def _first_page_header(chars: list[dict], width: float, chart: Chart) -> float:
     name_tops = [c["top"] for c in chars if _role(c) == "name"]
     first_name = min(name_tops) if name_tops else float("inf")
 
-    title = [c for c in chars if _bold(c) and not _grey(c) and c["top"] < TITLE_MAX_Y
+    # The title starts above TITLE_MAX_Y; a long one wraps onto more lines at
+    # the same size, so take every character of that size above the body.
+    start = [c for c in chars if _bold(c) and not _grey(c) and c["top"] < TITLE_MAX_Y
              and c["size"] > SMALL + 2]
-    chart.title = _text(title)
+    size = max((c["size"] for c in start), default=0.0)
+    title = [c for c in chars if _bold(c) and not _grey(c) and abs(c["size"] - size) < 0.5
+             and c["top"] < first_name - 5] if start else []
+    chart.title = " ".join(_text(r) for r in _rows(title))
     title_bottom = max((c["bottom"] for c in title), default=0.0)
 
     head_grey = [c for c in chars if _grey(c) and c["top"] < first_name - 5]

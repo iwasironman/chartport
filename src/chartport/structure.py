@@ -26,6 +26,8 @@ def _align_roadmap(chart: Chart) -> None:
     rm = chart.roadmap
     if not rm:
         return
+    # A roadmap entry repeating a section shown earlier needs no box of its own.
+    shown = {s.code for s in chart.sections}
     boxes = [0] * len(rm)
     j = 0
     last: int | None = None
@@ -40,10 +42,12 @@ def _align_roadmap(chart: Chart) -> None:
             chart.warnings.append(f"section {s.label!r} ({s.code}) is not in the roadmap")
             continue
         if k > j:
-            skipped = ", ".join(e.code for e in rm[j:k])
-            chart.warnings.append(f"roadmap entries without a section box: {skipped}")
+            missing = [e.code for e in rm[j:k] if e.code not in shown]
+            if missing:
+                chart.warnings.append(f"roadmap entries without a section box: {', '.join(missing)}")
         s.roadmap_index = k
         boxes[k] += 1
         last, j = k, k + 1
-    if j < len(rm):
-        chart.warnings.append("roadmap entries without a section box: " + ", ".join(e.code for e in rm[j:]))
+    missing = [e.code for e in rm[j:] if e.code not in shown]
+    if missing:
+        chart.warnings.append("roadmap entries without a section box: " + ", ".join(missing))
