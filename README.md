@@ -39,7 +39,7 @@ and skipped.
 ## Library
 
 ```python
-from chartport import read_pdf, to_chordpro
+from chartport import parse, read_pdf, to_chordpro
 
 chart = read_pdf(upload.read())
 chart.title, chart.key, chart.tempo, chart.time
@@ -48,6 +48,7 @@ chart.sections       # [Section(code="V1", label="Verse 1", kind="verse", notes=
                      #          roadmap_index=0), ...]
 chart.warnings       # [] when it read cleanly
 to_chordpro(chart)   # ChordPro text
+parse(text)          # ChordPro back into a Chart (round-trips to_chordpro exactly)
 chart.to_dict()      # JSON-ready; Chart.from_dict() reverses it
 ```
 
@@ -59,6 +60,11 @@ building setlists and bar maps.
 
 ## ChordPro output
 
+Each section carries its roadmap code (`code="V1"`) so `parse()` can tie it back
+to the roadmap. A section that modulates gets its own `{key: ...}` line.
+`parse()` also reads ChordPro from other sources: abbreviations (`{t}`, `{soc}`,
+`{c}`), and sections given only as a `{comment}` label followed by lines.
+
 ```
 {title: ...}
 {key: E}
@@ -66,7 +72,7 @@ building setlists and bar maps.
 {time: 4/4}
 {meta: roadmap V1, C1, Ta, V2, C1, Vp, V3 (x2), Tg, Vp, C2 (x2), Tg (x2), O, E}
 
-{start_of_verse: label="Verse 1"}
+{start_of_verse: label="Verse 1" code="V1"}
 {comment: Piano in}
 How I [E]long
 ...

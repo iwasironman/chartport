@@ -9,11 +9,12 @@ Library use (e.g. from a web app handling uploads):
         ...                                # show them for review
     cho = to_chordpro(chart)
     data = chart.to_dict()                 # JSON-ready: metadata, roadmap, sections
+    again = parse(cho)                     # ChordPro back into a Chart
 """
-from .chordpro import roadmap_text, to_chordpro
+from .chordpro import parse, roadmap_text, to_chordpro
 from .model import Chart, ChordPos, Line, RoadmapEntry, Section
 from .pdf import read_pdf
 
 __all__ = ["Chart", "ChordPos", "Line", "RoadmapEntry", "Section",
-           "read_pdf", "roadmap_text", "to_chordpro"]
-__version__ = "0.1.0"
+           "parse", "read_pdf", "roadmap_text", "to_chordpro"]
+__version__ = "0.2.0"

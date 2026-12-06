@@ -1,5 +1,5 @@
 """Tests on synthetic layout data - no PDFs needed."""
-from chartport.chordpro import _line, roadmap_text, to_chordpro
+from chartport.chordpro import _line, parse, parse_line, roadmap_text, to_chordpro
 from chartport.model import Chart, ChordPos, Line, RoadmapEntry, Section
 from chartport.pdf import CHORD_RE, _align_roadmap, _chord_tokens, _kind, _label, _merge_line
 
@@ -72,9 +72,9 @@ def test_chordpro_output():
     out = to_chordpro(chart)
     assert "{tempo: 71}" in out
     assert "{meta: roadmap V1, Tg (x2)}" in out
-    assert '{start_of_verse: label="Verse 1"}\n{comment: Piano in}\nHow I [E]long\n{end_of_verse}' in out
-    assert '{start_of_verse: label="Tag"}' in out
-    assert '{start_of_tag: label="Tag"}' in to_chordpro(chart, custom_sections=True)
+    assert '{start_of_verse: label="Verse 1" code="V1"}\n{comment: Piano in}\nHow I [E]long\n{end_of_verse}' in out
+    assert '{start_of_verse: label="Tag" code="Tg"}' in out
+    assert '{start_of_tag: label="Tag" code="Tg"}' in to_chordpro(chart, custom_sections=True)
     assert roadmap_text(chart) == "V1, Tg (x2)"
 
 
@@ -89,3 +89,57 @@ def test_chord_pattern():
         assert CHORD_RE.match(good), good
     for bad in ["Total", "H7", "$1,234.00", "c"]:
         assert not CHORD_RE.match(bad), bad
+
+
+def test_parse_line():
+    line = parse_line("My [Bb]Comfor[F]ter")
+    assert line.lyrics == "My Comforter"
+    assert [(c.chord, c.index) for c in line.chords] == [("Bb", 3), ("F", 9)]
+    assert parse_line("[Cb] [Db]") == Line("", [ChordPos("Cb", 0), ChordPos("Db", 0)])
+
+
+def test_round_trip_keeps_everything():
+    chart = Chart(title="Song", artist="Band", key="E", tempo=71, time="6/8", copyright="2020 Someone",
+                  ccli="1234567", writers=["A Writer", "B Writer"], album="Live", recorded_by="Band",
+                  source_id="99",
+                  roadmap=[RoadmapEntry("V1"), RoadmapEntry("Ta", 2), RoadmapEntry("C")],
+                  sections=[Section("V1", "VERSE 1", "Verse 1", "verse", ["Piano in"],
+                                    [Line("How I long", [ChordPos("E", 6)])]),
+                            Section("Ta", "TURNAROUND", "Turnaround", "turnaround", [],
+                                    [Line("", [ChordPos("A2", 0), ChordPos("E", 0)])]),
+                            Section("C", "CHORUS", "Chorus", "chorus", [],
+                                    [Line("Sing it", [ChordPos("F#", 0)])], key="F#")])
+    from chartport.structure import _align_roadmap
+    _align_roadmap(chart)
+    back = parse(to_chordpro(chart))
+    assert back == chart
+
+
+def test_parse_other_chordpro():
+    text = """{t:Amazing}\r
+{su:Someone}
+{k:D}
+{tempo: 81}
+{c:Intro (2x)}
+[D2][/][/][|]
+
+{c:Verse 1}
+A - [D2]mazing [A/D]grace
+
+{soc}
+{c:Chorus 1}
+[G] Amazing
+{eoc}
+{define: D2 base-fret 1 frets x x 0 2 3 0}
+"""
+    c = parse(text)
+    assert (c.title, c.key, c.tempo) == ("Amazing", "D", 81)
+    assert [s.label for s in c.sections] == ["Intro (2x)", "Verse 1", "Chorus"]
+    assert c.sections[1].kind == "verse" and c.sections[1].code == "V1"
+    assert c.sections[2].notes == ["Chorus 1"]
+    assert [ch.chord for ch in c.sections[0].lines[0].chords] == ["D2", "/", "/", "|"]
+
+
+def test_section_key_and_song_key():
+    c = parse("{key: D}\n{start_of_verse: label=\"Verse\"}\n{key: E}\n[E]la\n{end_of_verse}\n")
+    assert c.key == "D" and c.sections[0].key == "E"

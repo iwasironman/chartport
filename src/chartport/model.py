@@ -31,6 +31,7 @@ class Section:
     notes: list[str] = field(default_factory=list)   # "Piano in", "Full band", ...
     lines: list[Line] = field(default_factory=list)
     roadmap_index: int | None = None   # which roadmap entry this box belongs to
+    key: str = ""        # set when the section modulates away from the song key
 
 
 @dataclass
@@ -49,6 +50,9 @@ class Chart:
     copyright: str = ""
     recorded_by: str = ""
     source_id: str = ""          # the exporter's song id (mtID), if printed
+    ccli: str = ""               # CCLI song number
+    writers: list[str] = field(default_factory=list)
+    album: str = ""
     roadmap: list[RoadmapEntry] = field(default_factory=list)
     sections: list[Section] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
