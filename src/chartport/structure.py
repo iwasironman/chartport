@@ -16,6 +16,32 @@ def _kind(name: str) -> str:
     return re.sub(r"\s+", "-", base) or "section"
 
 
+# Roadmap shorthand some charts use for a kind of section whose boxes carry their own numbered codes
+# ("Pr" in the roadmap, "Pc1", "Pc2" on the boxes).
+ROADMAP_KINDS = {"pr": "pre-chorus", "pc": "pre-chorus", "p": "pre-chorus", "t": "tag", "tg": "tag"}
+
+
+def _resolve_shorthand(chart: Chart) -> None:
+    """Rename roadmap entries that name no box ("Pr", "T") to the boxes of that kind, in the order the
+    boxes appear: the first "Pr" becomes "Pc1", the next "Pc2", and so on. With more entries than
+    boxes, the boxes are used again in turn."""
+    rm = chart.roadmap
+    shown = {s.code for s in chart.sections}
+    for short in {e.code for e in rm if e.code not in shown}:
+        kind = ROADMAP_KINDS.get(short.lower())
+        if not kind:
+            continue
+        named = {e.code for e in rm}
+        boxes = [s.code for s in chart.sections if s.kind == kind and s.code not in named]
+        if not boxes:
+            continue
+        n = 0
+        for e in rm:
+            if e.code == short:
+                e.code = boxes[n % len(boxes)]
+                n += 1
+
+
 def _align_roadmap(chart: Chart) -> None:
     """Tie each section box to its roadmap entry.
 
@@ -26,6 +52,7 @@ def _align_roadmap(chart: Chart) -> None:
     rm = chart.roadmap
     if not rm:
         return
+    _resolve_shorthand(chart)
     # A roadmap entry repeating a section shown earlier needs no box of its own.
     shown = {s.code for s in chart.sections}
     boxes = [0] * len(rm)

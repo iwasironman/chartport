@@ -19,4 +19,4 @@ from . import praisecharts
 
 __all__ = ["Chart", "ChordPos", "Line", "RoadmapEntry", "Section",
            "parse", "praisecharts", "read_pdf", "roadmap_text", "to_chordpro"]
-__version__ = "0.3.0"
+__version__ = "0.3.1"

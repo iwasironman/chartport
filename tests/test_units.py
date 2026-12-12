@@ -143,3 +143,26 @@ A - [D2]mazing [A/D]grace
 def test_section_key_and_song_key():
     c = parse("{key: D}\n{start_of_verse: label=\"Verse\"}\n{key: E}\n[E]la\n{end_of_verse}\n")
     assert c.key == "D" and c.sections[0].key == "E"
+
+
+def _cho(roadmap, boxes):
+    return "\n".join([f"{{title: T}}", f"{{meta: roadmap {roadmap}}}"] +
+                     [f'{{start_of_verse: label="{label}" code="{code}"}}\nla\n{{end_of_verse}}' for label, code in boxes])
+
+
+def test_roadmap_shorthand_names_the_numbered_boxes():
+    # Roadmap "Pr" and "T"; boxes "Pre Chorus 1/2" (Pc1, Pc2) and "Tag 1/2": matched in box order.
+    c = parse(_cho("V1, Pr, C, V2, Pr, C, T, T, T",
+                   [("Verse 1", "V1"), ("Pre Chorus 1", "Pc1"), ("Chorus", "C"), ("Verse 2", "V2"),
+                    ("Pre Chorus 2", "Pc2"), ("Chorus", "C"), ("Tag 1", "Tg1"), ("Tag 2", "Tg2"), ("Tag 1", "Tg1")]))
+    assert roadmap_text(c) == "V1, Pc1, C, V2, Pc2, C, Tg1, Tg2, Tg1" and c.warnings == []
+
+
+def test_roadmap_shorthand_reuses_boxes_when_there_are_more_entries():
+    c = parse(_cho("Pr, C, Pr, C, Pr", [("Pre Chorus 1", "Pc1"), ("Chorus", "C"), ("Pre Chorus 2", "Pc2")]))
+    assert roadmap_text(c) == "Pc1, C, Pc2, C, Pc1"
+
+
+def test_unknown_roadmap_codes_still_warn():
+    c = parse(_cho("V1, Zz", [("Verse 1", "V1")]))
+    assert any("Zz" in w for w in c.warnings)
