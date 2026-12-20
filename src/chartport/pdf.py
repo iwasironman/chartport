@@ -21,13 +21,12 @@ How the layout encodes things (measured from real exports):
 """
 from __future__ import annotations
 
-import io
 import re
 from collections import Counter
 from os import PathLike
 from typing import BinaryIO, Iterable
 
-import pdfplumber
+from ._pdfium import Document
 
 from .model import Chart, ChordPos, Line, RoadmapEntry, Section
 from .structure import _align_roadmap, _kind, _label  # noqa: F401 (re-exported for tests)
@@ -372,10 +371,10 @@ def _check(chart: Chart) -> None:
 
 def read_pdf(source) -> Chart:
     """Parse a chart PDF from a path, bytes, or a binary file object."""
-    if isinstance(source, (bytes, bytearray)):
-        source = io.BytesIO(source)
+    if isinstance(source, bytearray):
+        source = bytes(source)
     chart = Chart()
-    with pdfplumber.open(source) as pdf:
+    with Document(source) as pdf:
         for n, page in enumerate(pdf.pages):
             where = f"page {n + 1}"
             foot = _footer(page, chart)
